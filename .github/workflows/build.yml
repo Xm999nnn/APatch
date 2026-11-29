@@ -1,5 +1,6 @@
 name: Build Manager
 
+# Trigger refresh: re-register workflow_dispatch on the fork.
 on:
   push:
     tags: [ "*" ]
