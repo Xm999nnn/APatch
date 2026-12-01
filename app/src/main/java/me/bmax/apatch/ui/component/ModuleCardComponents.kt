@@ -21,7 +21,7 @@ fun ModuleUpdateButton(
     onClick: () -> Unit
 ) = APButton(
     onClick = onClick,
-    variant = APButtonVariant.Tonal,
+    variant = APButtonVariant.Secondary,
     shape = RoundedCornerShape(12.dp),
     contentPadding = PaddingValues(10.dp),
 ) {

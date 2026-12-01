@@ -22,7 +22,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -31,6 +30,8 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Add
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -74,7 +75,6 @@ import me.bmax.apatch.ui.component.APCard
 import me.bmax.apatch.ui.component.APDivider
 import me.bmax.apatch.ui.component.APFloatingActionButton
 import me.bmax.apatch.ui.component.APIcon
-import me.bmax.apatch.ui.component.APIconButton
 import me.bmax.apatch.ui.component.APPullToRefreshBox
 import me.bmax.apatch.ui.component.APScaffold
 import me.bmax.apatch.ui.component.APSnackbarDuration
@@ -91,6 +91,7 @@ import me.bmax.apatch.ui.component.ModuleUpdateButton
 import me.bmax.apatch.ui.component.SearchAppBar
 import me.bmax.apatch.ui.component.WarningCard
 import me.bmax.apatch.ui.component.rememberConfirmDialog
+import me.bmax.apatch.ui.component.ModuleReorder
 import me.bmax.apatch.ui.component.rememberLoadingDialog
 import me.bmax.apatch.ui.theme.APatchTheme
 import me.bmax.apatch.ui.viewmodel.APModuleViewModel
@@ -172,6 +173,7 @@ fun APModuleScreen(navigator: DestinationsNavigator) {
             }
 
             APFloatingActionButton(
+                tonal = true,
                 onClick = {
                     val intent = Intent(Intent.ACTION_GET_CONTENT)
                     intent.type = "application/zip"
@@ -179,9 +181,10 @@ fun APModuleScreen(navigator: DestinationsNavigator) {
                 }
             ) {
                 APIcon(
-                    painter = painterResource(id = R.drawable.package_import),
+                    imageVector = Icons.Rounded.Add,
                     contentDescription = stringResource(R.string.apm_install),
-                    modifier = Modifier.size(22.dp),
+                    tint = colors.accent,
+                    modifier = Modifier.size(24.dp),
                 )
             }
         },
@@ -287,6 +290,7 @@ private fun ModuleList(
     onClickModule: (id: String, name: String, hasWebUi: Boolean) -> Unit,
     snackBarHost: APSnackbarHostState,
 ) {
+    val reorder = remember(state) { ModuleReorder(state) }
     val failedEnable = stringResource(R.string.apm_failed_to_enable)
     val failedDisable = stringResource(R.string.apm_failed_to_disable)
     val failedUninstall = stringResource(R.string.apm_uninstall_failed)
@@ -437,7 +441,9 @@ private fun ModuleList(
         }
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize(),
+            modifier = with(reorder) {
+                Modifier.fillMaxSize().dragModules(modules.map { it.id }, viewModel::moveModule)
+            },
             state = state,
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(
@@ -457,9 +463,7 @@ private fun ModuleList(
                 modules.isEmpty() -> {
                     item {
                         Box(
-                            modifier = Modifier
-                                .fillParentMaxWidth()
-                                .height(360.dp),
+                            modifier = Modifier.fillParentMaxSize(),
                             contentAlignment = Alignment.Center
                         ) {
                             APText(
@@ -473,7 +477,7 @@ private fun ModuleList(
                 }
 
                 else -> {
-                    items(modules) { module ->
+                    items(reorder.arranged(modules) { it.id }, key = { it.id }) { module ->
                         var isChecked by rememberSaveable(module) { mutableStateOf(module.enabled) }
                         val scope = rememberCoroutineScope()
                         val updateInfo = module.updateInfo
@@ -483,6 +487,7 @@ private fun ModuleList(
                             module = module,
                             isChecked = isChecked,
                             updateUrl = updateInfo?.zipUrl ?: "",
+                            modifier = if (reorder.isDragging(module.id)) reorder.itemModifier(module.id) else Modifier.animateItem(),
                             onUninstall = { scope.launch { onModuleUninstall(module) } },
                             onUndoUninstall = { scope.launch { onUndoModuleUninstall(module) } },
                             onCheckChanged = {
@@ -522,7 +527,7 @@ private fun ModuleList(
                                     }
                                 }
                             },
-                            onClick = { onClickModule(it.id, it.name, it.hasWebUi) }
+                            onOpenWebUi = { onClickModule(module.id, module.name, module.hasWebUi) },
                         )
                     }
                 }
@@ -543,7 +548,7 @@ private fun ModuleItem(
     onUndoUninstall: (APModuleViewModel.ModuleInfo) -> Unit,
     onCheckChanged: (Boolean) -> Unit,
     onUpdate: (APModuleViewModel.ModuleInfo) -> Unit,
-    onClick: (APModuleViewModel.ModuleInfo) -> Unit,
+    onOpenWebUi: () -> Unit,
     modifier: Modifier = Modifier,
     alpha: Float = 1f,
 ) {
@@ -555,14 +560,6 @@ private fun ModuleItem(
     APCard(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
-        borderColor = when {
-            module.remove -> colors.danger.copy(alpha = 0.35f)
-            updateUrl.isNotEmpty() -> colors.accentBorder
-            else -> colors.border
-        },
-        onClick = if (module.hasWebUi) {
-            { onClick(module) }
-        } else null,
     ) {
         Box(
             modifier = Modifier.fillMaxWidth(),
@@ -639,14 +636,28 @@ private fun ModuleItem(
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    if (updateUrl.isNotEmpty()) {
-                        ModuleUpdateButton(onClick = { onUpdate(module) })
+                    if (module.hasActionScript) {
+                        APButton(
+                            onClick = {
+                                navigator.navigate(ExecuteAPMActionScreenDestination(module.id))
+                                viewModel.markNeedRefresh()
+                            },
+                            variant = APButtonVariant.Secondary,
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(10.dp),
+                        ) {
+                            APIcon(
+                                modifier = Modifier.size(19.dp),
+                                painter = painterResource(id = R.drawable.play_circle),
+                                contentDescription = stringResource(id = R.string.apm_action)
+                            )
+                        }
                     }
 
                     if (module.hasWebUi) {
                         APButton(
-                            onClick = { onClick(module) },
-                            variant = APButtonVariant.Tonal,
+                            onClick = onOpenWebUi,
+                            variant = APButtonVariant.Secondary,
                             shape = RoundedCornerShape(12.dp),
                             contentPadding = PaddingValues(10.dp),
                         ) {
@@ -658,22 +669,8 @@ private fun ModuleItem(
                         }
                     }
 
-                    if (module.hasActionScript) {
-                        APButton(
-                            onClick = {
-                                navigator.navigate(ExecuteAPMActionScreenDestination(module.id))
-                                viewModel.markNeedRefresh()
-                            },
-                            variant = APButtonVariant.Tonal,
-                            shape = RoundedCornerShape(12.dp),
-                            contentPadding = PaddingValues(10.dp),
-                        ) {
-                            APIcon(
-                                modifier = Modifier.size(19.dp),
-                                painter = painterResource(id = R.drawable.play_circle),
-                                contentDescription = stringResource(id = R.string.apm_action)
-                            )
-                        }
+                    if (updateUrl.isNotEmpty()) {
+                        ModuleUpdateButton(onClick = { onUpdate(module) })
                     }
 
                     Spacer(modifier = Modifier.weight(1f))
