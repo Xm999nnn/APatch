@@ -7,7 +7,7 @@ import java.net.URI
 plugins {
     alias(libs.plugins.agp.app)
     alias(libs.plugins.kotlin.compose.compiler)
-    alias(libs.plugins.ksp)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.lsplugin.apksign)
     alias(libs.plugins.lsplugin.resopt)
     id("kotlin-parcelize")
@@ -157,7 +157,6 @@ android {
     }
 
     android.sourceSets.named("main") {
-        kotlin.directories += "build/generated/ksp/$name/kotlin"
         jniLibs.directories += "libs"
     }
 }
@@ -311,10 +310,6 @@ tasks.clean {
     dependsOn("apdClean")
 }
 
-ksp {
-    arg("compose-destinations.defaultTransitions", "none")
-}
-
 dependencies {
     implementation(libs.androidx.appcompat)
     implementation(libs.androidx.activity.compose)
@@ -334,8 +329,13 @@ dependencies {
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
 
-    implementation(libs.compose.destinations.core)
-    ksp(libs.compose.destinations.ksp)
+    implementation(libs.androidx.navigation.compose)
+    implementation(libs.miuix.ui)
+    implementation(libs.miuix.blur)
+    implementation(libs.miuix.icons)
+    implementation(libs.miuix.preference)
+    implementation(libs.commons.compress)
+    implementation(libs.xz)
 
     implementation(libs.com.github.topjohnwu.libsu.core)
     implementation(libs.com.github.topjohnwu.libsu.service)
@@ -345,6 +345,7 @@ dependencies {
     implementation(libs.dev.rikka.rikkax.parcelablelist)
 
     implementation(libs.io.coil.kt.coil3.coil.compose)
+    implementation(libs.appiconloader)
 
     implementation(libs.kotlinx.coroutines.core)
 
