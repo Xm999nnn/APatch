@@ -1,13 +1,7 @@
 package me.bmax.apatch.ui.page.home
 
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -18,27 +12,23 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
 import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.InstallMobile
 import androidx.compose.material.icons.rounded.CheckCircle
-import androidx.compose.material.icons.rounded.Feedback
 import androidx.compose.material.icons.rounded.Fingerprint
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.InstallMobile
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.Memory
-import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.PhoneAndroid
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Security
@@ -56,9 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalUriHandler
@@ -73,7 +60,6 @@ import kotlinx.coroutines.withContext
 import me.bmax.apatch.APApplication
 import me.bmax.apatch.R
 import me.bmax.apatch.apApp
-import me.bmax.apatch.ui.component.APBadge
 import me.bmax.apatch.ui.component.APButton
 import me.bmax.apatch.ui.component.APButtonVariant
 import me.bmax.apatch.ui.component.APCard
@@ -88,7 +74,6 @@ import me.bmax.apatch.ui.component.APRadioIndicator
 import me.bmax.apatch.ui.component.APScaffold
 import me.bmax.apatch.ui.component.APText
 import me.bmax.apatch.ui.component.APTopBar
-import me.bmax.apatch.ui.component.SectionHeader
 import me.bmax.apatch.ui.component.APWarningCard
 import me.bmax.apatch.ui.component.dialog.rememberConfirmDialog
 import me.bmax.apatch.ui.theme.apatch.APatchTheme
@@ -117,7 +102,6 @@ internal fun HomeScreenAPatch(modifier: Modifier, viewModel: HomeViewModel) {
                 onInstallClick = dropUnlessResumed {
                     navigator.navigateToModeSelect()
                 },
-                navigator = navigator,
                 kpState = kpState,
                 showInstall = true,
             )
@@ -128,12 +112,11 @@ internal fun HomeScreenAPatch(modifier: Modifier, viewModel: HomeViewModel) {
                 modifier = Modifier
                     .widthIn(max = 640.dp)
                     .fillMaxWidth()
-                    .padding(top = innerPadding.calculateTopPadding())
                     .verticalScroll(rememberScrollState())
                     .padding(
                         start = 16.dp,
                         end = 16.dp,
-                        top = 6.dp,
+                        top = innerPadding.calculateTopPadding() + 6.dp,
                         bottom = innerPadding.calculateBottomPadding() + 20.dp,
                     ),
                 verticalArrangement = Arrangement.spacedBy(14.dp)
@@ -212,49 +195,6 @@ private fun UninstallDialog(showDialog: MutableState<Boolean>, navigator: Naviga
 }
 
 @Composable
-private fun PermissiveSelinuxDialog(
-    onDismiss: () -> Unit,
-    onSetEnforcing: () -> Unit,
-) {
-    val colors = APatchTheme.colors
-    APDialog(onDismissRequest = onDismiss) {
-        APText(
-            text = stringResource(id = R.string.selinux_permissive_dialog_title),
-            style = APatchTheme.typography.titleLarge,
-            color = colors.textPrimary,
-        )
-        APText(
-            text = stringResource(id = R.string.selinux_permissive_dialog_message),
-            style = APatchTheme.typography.bodyMedium,
-            color = colors.textSecondary,
-            modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
-        )
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            APButton(
-                onClick = onSetEnforcing,
-                variant = APButtonVariant.Primary,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                APText(
-                    text = stringResource(id = R.string.selinux_set_enforcing),
-                    style = APatchTheme.typography.labelLarge,
-                )
-            }
-            APButton(
-                onClick = onDismiss,
-                variant = APButtonVariant.Secondary,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                APText(
-                    text = stringResource(id = android.R.string.cancel),
-                    style = APatchTheme.typography.labelLarge,
-                )
-            }
-        }
-    }
-}
-
-@Composable
 private fun UninstallOption(@StringRes label: Int, selected: Boolean, onClick: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth()
@@ -279,12 +219,9 @@ private fun RebootDropdownItem(@StringRes id: Int, reason: String = "", onClick:
 @Composable
 private fun TopBar(
     onInstallClick: () -> Unit,
-    navigator: Navigator,
     kpState: APApplication.State,
     showInstall: Boolean,
 ) {
-    val uriHandler = LocalUriHandler.current
-    var showDropdownMoreOptions by remember { mutableStateOf(false) }
     var showDropdownReboot by remember { mutableStateOf(false) }
 
     APTopBar(
@@ -328,6 +265,10 @@ private fun TopBar(
                             showDropdownReboot = false
                             reboot("")
                         }
+                        RebootDropdownItem(id = R.string.reboot_soft, reason = "soft_reboot") {
+                            showDropdownReboot = false
+                            reboot("soft_reboot")
+                        }
                         RebootDropdownItem(id = R.string.reboot_recovery, reason = "recovery") {
                             showDropdownReboot = false
                             reboot("recovery")
@@ -353,38 +294,6 @@ private fun TopBar(
                     }
                 }
             }
-
-            Box {
-                APIconButton(onClick = { showDropdownMoreOptions = true }) {
-                    APIcon(
-                        imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = stringResource(id = R.string.home_more_options),
-                        modifier = Modifier.size(19.dp),
-                    )
-                }
-
-                APDropdownMenu(
-                    expanded = showDropdownMoreOptions,
-                    onDismissRequest = { showDropdownMoreOptions = false },
-                ) {
-                    APDropdownMenuItem(
-                        text = stringResource(R.string.home_more_menu_feedback_or_suggestion),
-                        icon = Icons.Rounded.Feedback,
-                        onClick = {
-                            showDropdownMoreOptions = false
-                            uriHandler.openUri("https://github.com/bmax121/APatch/issues/new/choose")
-                        },
-                    )
-                    APDropdownMenuItem(
-                        text = stringResource(R.string.home_more_menu_about),
-                        icon = Icons.Rounded.Info,
-                        onClick = {
-                            showDropdownMoreOptions = false
-                            navigator.navigateToAbout()
-                        },
-                    )
-                }
-            }
         }
     )
 }
@@ -405,8 +314,7 @@ private fun KStatusCard(
     val isPermissive = state.selinux.equals("Permissive", ignoreCase = true)
     val scope = rememberCoroutineScope()
 
-    // Local behaviour: warn once on startup when SELinux is permissive, since it
-    // weakens the system and is a prerequisite for the (removed) jailbreak path.
+    // Local behaviour: warn once on startup when SELinux is permissive.
     var permissivePromptDismissed by rememberSaveable { mutableStateOf(false) }
     if (isPermissive && !permissivePromptDismissed) {
         PermissiveSelinuxDialog(
@@ -420,197 +328,179 @@ private fun KStatusCard(
         )
     }
 
-    val statusTone = when {
-        kpState == APApplication.State.KERNELPATCH_INSTALLED -> colors.success
-        kpState == APApplication.State.KERNELPATCH_NEED_UPDATE || kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> colors.warning
-        else -> colors.accent
+    val needUpdate = kpState == APApplication.State.KERNELPATCH_NEED_UPDATE ||
+            kpState == APApplication.State.KERNELPATCH_NEED_REBOOT
+    val working = kpState == APApplication.State.KERNELPATCH_INSTALLED
+
+    val containerColor = when {
+        working -> colors.accent
+        needUpdate -> colors.warning
+        else -> colors.surfaceVariant
+    }
+    val contentColor = when {
+        working -> colors.onAccent
+        needUpdate -> colors.onWarning
+        else -> colors.textPrimary
+    }
+    val secondaryText = contentColor.copy(alpha = 0.78f)
+    val filled = working || needUpdate
+
+    val statusIcon = when {
+        working -> Icons.Rounded.CheckCircle
+        needUpdate -> Icons.Rounded.SystemUpdate
+        else -> Icons.AutoMirrored.Rounded.HelpOutline
     }
 
-    val isInstalledActive = kpState == APApplication.State.KERNELPATCH_INSTALLED
-    val pulseTransition = rememberInfiniteTransition(label = "statusPulse")
-    val pulseAlpha by pulseTransition.animateFloat(
-        initialValue = 0.35f,
-        targetValue = 0.9f,
-        animationSpec = infiniteRepeatable(tween(1400), RepeatMode.Reverse),
-        label = "pulseAlpha",
-    )
+    val titleText = when {
+        working -> stringResource(R.string.home_working)
+        needUpdate -> stringResource(R.string.home_need_update)
+        else -> stringResource(R.string.home_install_unknown)
+    }
 
-    val cardShape = RoundedCornerShape(22.dp)
+    val subtitleText = when {
+        working -> "${Version.installedKPVString()} (${managerVersion.second}) · " +
+                if (apState != APApplication.State.ANDROIDPATCH_NOT_INSTALLED) "Full" else "KernelPatch"
+        needUpdate -> stringResource(
+            R.string.kpatch_version_update,
+            Version.installedKPVString(),
+            Version.buildKPVString()
+        )
+        else -> stringResource(R.string.home_install_unknown_summary)
+    }
+
+    val mainAction = {
+        when {
+            kpState == APApplication.State.UNKNOWN_STATE -> navigator.navigateToModeSelect()
+            kpState == APApplication.State.KERNELPATCH_NEED_UPDATE -> {
+                if (Version.installedKPVUInt() < 0x900u) {
+                    navigator.navigateToPatches(PatchMode.PATCH_ONLY)
+                } else {
+                    navigator.navigateToModeSelect()
+                }
+            }
+            kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> reboot()
+            kpState == APApplication.State.KERNELPATCH_UNINSTALLING -> {}
+            else -> {
+                if (apState == APApplication.State.ANDROIDPATCH_INSTALLED ||
+                    apState == APApplication.State.ANDROIDPATCH_NEED_UPDATE
+                ) {
+                    showUninstallDialog.value = true
+                } else {
+                    navigator.navigateToPatches(PatchMode.UNPATCH)
+                }
+            }
+        }
+    }
+
+    val mainLabel = when {
+        kpState == APApplication.State.UNKNOWN_STATE -> stringResource(R.string.home_ap_cando_install)
+        kpState == APApplication.State.KERNELPATCH_NEED_UPDATE -> stringResource(R.string.home_ap_cando_update)
+        kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> stringResource(R.string.home_ap_cando_reboot)
+        else -> stringResource(R.string.home_ap_cando_uninstall)
+    }
+
     APCard(
-        shape = cardShape,
-        containerColor = colors.surface,
-        borderColor = if (isInstalledActive) statusTone.copy(alpha = 0.35f) else colors.borderStrong,
-        onClick = if (kpState != APApplication.State.KERNELPATCH_INSTALLED) {
+        shape = RoundedCornerShape(20.dp),
+        containerColor = containerColor,
+        contentColor = contentColor,
+        borderColor = if (filled) Color.Transparent else colors.borderStrong,
+        onClick = if (!working) {
             { navigator.navigateToModeSelect() }
         } else null,
+        contentPadding = PaddingValues(18.dp),
     ) {
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawBehind {
-                    drawCircle(
-                        brush = Brush.radialGradient(
-                            colors = listOf(
-                                statusTone.copy(alpha = if (colors.isDark) 0.22f else 0.14f),
-                                Color.Transparent,
-                            ),
-                            center = Offset(size.width * 0.9f, size.height * 0.12f),
-                            radius = size.width * 0.72f,
-                        ),
-                        radius = size.width * 0.72f,
-                        center = Offset(size.width * 0.9f, size.height * 0.12f),
-                    )
-                }
-                .padding(20.dp)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(48.dp)
-                            .clip(RoundedCornerShape(15.dp))
-                            .background(statusTone.copy(alpha = 0.16f))
-                            .border(1.dp, statusTone.copy(alpha = 0.3f), RoundedCornerShape(15.dp)),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val statusIcon = when {
-                            kpState == APApplication.State.KERNELPATCH_INSTALLED -> Icons.Rounded.CheckCircle
-                            kpState == APApplication.State.KERNELPATCH_NEED_UPDATE || kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> Icons.Rounded.SystemUpdate
-                            else -> Icons.AutoMirrored.Rounded.HelpOutline
-                        }
-                        APIcon(
-                            imageVector = statusIcon,
-                            contentDescription = null,
-                            tint = statusTone,
-                            modifier = Modifier.size(25.dp),
-                        )
-                    }
+            APIcon(
+                imageVector = statusIcon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(26.dp),
+            )
 
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(8.dp)
-                                    .clip(CircleShape)
-                                    .background(statusTone.copy(alpha = if (isInstalledActive) pulseAlpha else 0.75f))
-                            )
-                            APText(
-                                text = stringResource(R.string.kernel_patch),
-                                style = APatchTheme.typography.labelSmall,
-                                color = statusTone,
-                            )
-                        }
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                APText(
+                    text = stringResource(R.string.kernel_patch),
+                    style = APatchTheme.typography.labelSmall,
+                    color = secondaryText,
+                )
+                APText(
+                    text = titleText,
+                    style = APatchTheme.typography.titleMedium,
+                    color = contentColor,
+                )
+                APText(
+                    text = subtitleText,
+                    style = APatchTheme.typography.bodySmall,
+                    color = secondaryText,
+                )
+            }
 
-                        val titleText = when {
-                            kpState == APApplication.State.KERNELPATCH_INSTALLED -> stringResource(R.string.home_working)
-                            kpState == APApplication.State.KERNELPATCH_NEED_UPDATE || kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> stringResource(R.string.home_need_update)
-                            else -> stringResource(R.string.home_install_unknown)
-                        }
-                        APText(
-                            text = titleText,
-                            style = APatchTheme.typography.titleLarge,
-                            color = colors.textPrimary,
-                        )
-                    }
-                }
-
-                when {
-                    kpState == APApplication.State.KERNELPATCH_NEED_UPDATE || kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> {
-                        APText(
-                            text = stringResource(
-                                R.string.kpatch_version_update,
-                                Version.installedKPVString(),
-                                Version.buildKPVString()
-                            ),
-                            style = APatchTheme.typography.bodyMedium,
-                            color = colors.textSecondary,
-                        )
-                    }
-                    kpState == APApplication.State.UNKNOWN_STATE -> {
-                        APText(
-                            text = stringResource(R.string.home_install_unknown_summary),
-                            style = APatchTheme.typography.bodyMedium,
-                            color = colors.textSecondary,
-                        )
-                    }
-                }
-
-                if (kpState != APApplication.State.UNKNOWN_STATE && kpState != APApplication.State.KERNELPATCH_NEED_UPDATE && kpState != APApplication.State.KERNELPATCH_NEED_REBOOT) {
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        APBadge(
-                            text = "KP ${Version.installedKPVString()}",
-                            containerColor = colors.surfaceVariant,
-                            contentColor = colors.textPrimary,
-                            borderColor = colors.border,
-                        )
-                        APBadge(
-                            text = if (apState != APApplication.State.ANDROIDPATCH_NOT_INSTALLED) "Full Mode" else "KernelPatch",
-                            containerColor = statusTone.copy(alpha = 0.14f),
-                            contentColor = statusTone,
-                        )
-                    }
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    val primaryVariant = when {
-                        kpState == APApplication.State.KERNELPATCH_NEED_UPDATE || kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> APButtonVariant.Primary
-                        kpState == APApplication.State.UNKNOWN_STATE -> APButtonVariant.Primary
-                        else -> APButtonVariant.Secondary
-                    }
-
+            Column(
+                horizontalAlignment = Alignment.End,
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                if (kpState != APApplication.State.KERNELPATCH_UNINSTALLING) {
                     APButton(
-                        onClick = {
-                            when {
-                                kpState == APApplication.State.UNKNOWN_STATE -> {
-                                    navigator.navigateToModeSelect()
-                                }
-                                kpState == APApplication.State.KERNELPATCH_NEED_UPDATE -> {
-                                    if (Version.installedKPVUInt() < 0x900u) {
-                                        navigator.navigateToPatches(PatchMode.PATCH_ONLY)
-                                    } else {
-                                        navigator.navigateToModeSelect()
-                                    }
-                                }
-                                kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> reboot()
-                                kpState == APApplication.State.KERNELPATCH_UNINSTALLING -> {}
-                                else -> {
-                                    if (apState == APApplication.State.ANDROIDPATCH_INSTALLED || apState == APApplication.State.ANDROIDPATCH_NEED_UPDATE) {
-                                        showUninstallDialog.value = true
-                                    } else {
-                                        navigator.navigateToPatches(PatchMode.UNPATCH)
-                                    }
-                                }
-                            }
-                        },
-                        variant = primaryVariant,
-                        modifier = Modifier.weight(1f),
+                        onClick = mainAction,
+                        variant = if (filled) APButtonVariant.Secondary else APButtonVariant.Primary,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
                     ) {
-                        when {
-                            kpState == APApplication.State.UNKNOWN_STATE -> APText(stringResource(id = R.string.home_ap_cando_install), style = APatchTheme.typography.labelLarge)
-                            kpState == APApplication.State.KERNELPATCH_NEED_UPDATE -> APText(stringResource(id = R.string.home_ap_cando_update), style = APatchTheme.typography.labelLarge)
-                            kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> APText(stringResource(id = R.string.home_ap_cando_reboot), style = APatchTheme.typography.labelLarge)
-                            kpState == APApplication.State.KERNELPATCH_UNINSTALLING -> APCircularProgress(size = 18.dp, strokeWidth = 2.dp)
-                            else -> APText(stringResource(id = R.string.home_ap_cando_uninstall), style = APatchTheme.typography.labelLarge)
-                        }
+                        APText(mainLabel, style = APatchTheme.typography.labelMedium)
                     }
-
+                } else {
+                    APCircularProgress(size = 18.dp, strokeWidth = 2.dp, color = contentColor)
                 }
+
+            }
+        }
+    }
+}
+
+@Composable
+private fun PermissiveSelinuxDialog(
+    onDismiss: () -> Unit,
+    onSetEnforcing: () -> Unit,
+) {
+    val colors = APatchTheme.colors
+    APDialog(onDismissRequest = onDismiss) {
+        APText(
+            text = stringResource(id = R.string.selinux_permissive_dialog_title),
+            style = APatchTheme.typography.titleLarge,
+            color = colors.textPrimary,
+        )
+        APText(
+            text = stringResource(id = R.string.selinux_permissive_dialog_message),
+            style = APatchTheme.typography.bodyMedium,
+            color = colors.textSecondary,
+            modifier = Modifier.padding(top = 12.dp, bottom = 20.dp),
+        )
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            APButton(
+                onClick = onSetEnforcing,
+                variant = APButtonVariant.Primary,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                APText(
+                    text = stringResource(id = R.string.selinux_set_enforcing),
+                    style = APatchTheme.typography.labelLarge,
+                )
+            }
+            APButton(
+                onClick = onDismiss,
+                variant = APButtonVariant.Secondary,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                APText(
+                    text = stringResource(id = android.R.string.cancel),
+                    style = APatchTheme.typography.labelLarge,
+                )
             }
         }
     }
@@ -619,15 +509,58 @@ private fun KStatusCard(
 @Composable
 private fun APatchAStatusCard(apState: APApplication.State) {
     val colors = APatchTheme.colors
-    val tone = when (apState) {
-        APApplication.State.ANDROIDPATCH_INSTALLED -> colors.success
-        APApplication.State.ANDROIDPATCH_NEED_UPDATE, APApplication.State.ANDROIDPATCH_INSTALLING -> colors.warning
-        else -> colors.accent
+    val warning = apState == APApplication.State.ANDROIDPATCH_NEED_UPDATE ||
+            apState == APApplication.State.ANDROIDPATCH_INSTALLING
+    val working = apState == APApplication.State.ANDROIDPATCH_INSTALLED
+
+    val containerColor = when {
+        working -> colors.accent
+        warning -> colors.warning
+        else -> colors.surfaceVariant
+    }
+    val contentColor = when {
+        working -> colors.onAccent
+        warning -> colors.onWarning
+        else -> colors.textPrimary
+    }
+    val secondaryText = contentColor.copy(alpha = 0.78f)
+    val filled = working || warning
+
+    val statusIcon = when (apState) {
+        APApplication.State.ANDROIDPATCH_NOT_INSTALLED -> Icons.Rounded.Block
+        APApplication.State.ANDROIDPATCH_INSTALLING -> Icons.Rounded.InstallMobile
+        APApplication.State.ANDROIDPATCH_INSTALLED -> Icons.Rounded.CheckCircle
+        APApplication.State.ANDROIDPATCH_NEED_UPDATE -> Icons.Rounded.SystemUpdate
+        else -> Icons.AutoMirrored.Rounded.HelpOutline
+    }
+
+    val statusLabel = when (apState) {
+        APApplication.State.ANDROIDPATCH_NOT_INSTALLED -> stringResource(R.string.home_not_installed)
+        APApplication.State.ANDROIDPATCH_INSTALLING -> stringResource(R.string.home_installing)
+        APApplication.State.ANDROIDPATCH_INSTALLED -> stringResource(R.string.home_working)
+        APApplication.State.ANDROIDPATCH_NEED_UPDATE -> stringResource(R.string.home_need_update)
+        else -> stringResource(R.string.home_install_unknown)
+    }
+
+    val subtitle = if (apState == APApplication.State.ANDROIDPATCH_NEED_UPDATE) {
+        stringResource(
+            R.string.apatch_version_update,
+            Version.installedApdVString,
+            managerVersion.second
+        )
+    } else null
+
+    val actionLabel = when (apState) {
+        APApplication.State.ANDROIDPATCH_NOT_INSTALLED -> stringResource(R.string.home_ap_cando_install)
+        APApplication.State.ANDROIDPATCH_NEED_UPDATE -> stringResource(R.string.home_ap_cando_update)
+        else -> stringResource(R.string.home_ap_cando_uninstall)
     }
 
     APCard(
         shape = RoundedCornerShape(20.dp),
-        borderColor = colors.borderStrong,
+        containerColor = containerColor,
+        contentColor = contentColor,
+        borderColor = if (filled) Color.Transparent else colors.borderStrong,
         contentPadding = PaddingValues(18.dp),
     ) {
         Row(
@@ -635,20 +568,12 @@ private fun APatchAStatusCard(apState: APApplication.State) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(
-                modifier = Modifier
-                    .size(42.dp)
-                    .clip(RoundedCornerShape(13.dp))
-                    .background(tone.copy(alpha = 0.14f)),
-                contentAlignment = Alignment.Center,
-            ) {
-                APIcon(
-                    imageVector = Icons.Rounded.Android,
-                    contentDescription = null,
-                    tint = tone,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            APIcon(
+                imageVector = statusIcon,
+                contentDescription = null,
+                tint = contentColor,
+                modifier = Modifier.size(26.dp),
+            )
 
             Column(
                 modifier = Modifier.weight(1f),
@@ -657,56 +582,39 @@ private fun APatchAStatusCard(apState: APApplication.State) {
                 APText(
                     text = stringResource(R.string.android_patch),
                     style = APatchTheme.typography.labelSmall,
-                    color = tone,
+                    color = secondaryText,
                 )
-                val statusLabel = when (apState) {
-                    APApplication.State.ANDROIDPATCH_NOT_INSTALLED -> stringResource(R.string.home_not_installed)
-                    APApplication.State.ANDROIDPATCH_INSTALLING -> stringResource(R.string.home_installing)
-                    APApplication.State.ANDROIDPATCH_INSTALLED -> stringResource(R.string.home_working)
-                    APApplication.State.ANDROIDPATCH_NEED_UPDATE -> stringResource(R.string.home_need_update)
-                    else -> stringResource(R.string.home_install_unknown)
-                }
                 APText(
                     text = statusLabel,
                     style = APatchTheme.typography.titleMedium,
-                    color = colors.textPrimary,
+                    color = contentColor,
                 )
-                if (apState == APApplication.State.ANDROIDPATCH_NEED_UPDATE) {
+                if (subtitle != null) {
                     APText(
-                        text = stringResource(
-                            R.string.apatch_version_update,
-                            Version.installedApdVString,
-                            managerVersion.second
-                        ),
+                        text = subtitle,
                         style = APatchTheme.typography.bodySmall,
-                        color = colors.textSecondary,
+                        color = secondaryText,
                     )
                 }
             }
 
             if (apState != APApplication.State.UNKNOWN_STATE) {
-                APButton(
-                    onClick = {
-                        when (apState) {
-                            APApplication.State.ANDROIDPATCH_NOT_INSTALLED, APApplication.State.ANDROIDPATCH_NEED_UPDATE -> {
-                                APApplication.installApatch()
+                if (apState == APApplication.State.ANDROIDPATCH_UNINSTALLING) {
+                    APCircularProgress(size = 18.dp, strokeWidth = 2.dp, color = contentColor)
+                } else {
+                    APButton(
+                        onClick = {
+                            when (apState) {
+                                APApplication.State.ANDROIDPATCH_NOT_INSTALLED,
+                                APApplication.State.ANDROIDPATCH_NEED_UPDATE -> APApplication.installApatch()
+                                APApplication.State.ANDROIDPATCH_UNINSTALLING -> {}
+                                else -> APApplication.uninstallApatch()
                             }
-                            APApplication.State.ANDROIDPATCH_UNINSTALLING -> {}
-                            else -> APApplication.uninstallApatch()
-                        }
-                    },
-                    variant = if (apState == APApplication.State.ANDROIDPATCH_NOT_INSTALLED || apState == APApplication.State.ANDROIDPATCH_NEED_UPDATE) {
-                        APButtonVariant.Primary
-                    } else {
-                        APButtonVariant.Secondary
-                    },
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
-                ) {
-                    when (apState) {
-                        APApplication.State.ANDROIDPATCH_NOT_INSTALLED -> APText(stringResource(id = R.string.home_ap_cando_install), style = APatchTheme.typography.labelMedium)
-                        APApplication.State.ANDROIDPATCH_NEED_UPDATE -> APText(stringResource(id = R.string.home_ap_cando_update), style = APatchTheme.typography.labelMedium)
-                        APApplication.State.ANDROIDPATCH_UNINSTALLING -> APCircularProgress(size = 16.dp, strokeWidth = 2.dp)
-                        else -> APText(stringResource(id = R.string.home_ap_cando_uninstall), style = APatchTheme.typography.labelMedium)
+                        },
+                        variant = if (filled) APButtonVariant.Secondary else APButtonVariant.Primary,
+                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 9.dp),
+                    ) {
+                        APText(actionLabel, style = APatchTheme.typography.labelMedium)
                     }
                 }
             }
@@ -741,8 +649,6 @@ private fun InfoCard(state: HomeUiState) {
     })
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        SectionHeader(title = stringResource(R.string.home_kpatch_info_title))
-
         APCard(shape = RoundedCornerShape(20.dp)) {
             val rows = buildList {
                 if (kpState != APApplication.State.UNKNOWN_STATE) {

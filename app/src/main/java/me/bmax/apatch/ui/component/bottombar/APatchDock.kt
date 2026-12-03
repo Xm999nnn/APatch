@@ -74,7 +74,9 @@ import me.bmax.apatch.ui.component.APText
 import me.bmax.apatch.ui.component.APSnackbarHost
 import me.bmax.apatch.ui.component.APSnackbarHostState
 import me.bmax.apatch.ui.theme.apatch.APatchTheme
+import me.bmax.apatch.ui.theme.blurEffect
 import me.bmax.apatch.util.ui.LocalAPBottomBarPadding
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
 import me.bmax.apatch.util.ui.LocalAPBottomBarVisible
 
 @Composable
@@ -83,6 +85,7 @@ internal fun APatchDockLayout(
     selectedPage: Int,
     onSelectPage: (Int) -> Unit,
     snackbarHostState: APSnackbarHostState,
+    backdrop: LayerBackdrop?,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val colors = APatchTheme.colors
@@ -145,7 +148,7 @@ internal fun APatchDockLayout(
             AnimatedVisibility(
                 visible = showBottomBar,
                 modifier = Modifier.align(Alignment.BottomCenter)
-                    .windowInsetsPadding(navigationInsets.only(WindowInsetsSides.Bottom)),
+                    .windowInsetsPadding(navigationInsets.only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal)),
                 enter = slideInVertically(tween(250)) { it } + fadeIn(tween(210)),
                 exit = slideOutVertically(tween(210)) { it } + fadeOut(tween(170)),
             ) {
@@ -168,7 +171,17 @@ internal fun APatchDockLayout(
                         .height(IntrinsicSize.Min)
                         .shadow(6.dp, dockShape, ambientColor = colors.scrim, spotColor = colors.scrim)
                         .clip(dockShape)
-                        .background(colors.surfaceDock)
+                        .then(
+                            if (backdrop != null) {
+                                Modifier.blurEffect(
+                                    backdrop = backdrop,
+                                    shape = dockShape,
+                                    blendColor = colors.surfaceDock.copy(alpha = 0.8f),
+                                )
+                            } else {
+                                Modifier.background(colors.surfaceDock)
+                            }
+                        )
                         .border(1.dp, colors.border, dockShape)
                         .padding(dockInset)
                         .selectableGroup(),

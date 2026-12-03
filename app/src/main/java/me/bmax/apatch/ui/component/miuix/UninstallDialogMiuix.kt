@@ -3,14 +3,8 @@ package me.bmax.apatch.ui.component.miuix
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Adb
-import androidx.compose.material.icons.rounded.DeleteForever
-import androidx.compose.material.icons.rounded.RemoveModerator
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -21,7 +15,6 @@ import me.bmax.apatch.R
 import me.bmax.apatch.ui.component.UninstallType
 import me.bmax.apatch.ui.navigation.LocalNavigator
 import me.bmax.apatch.ui.page.patch.PatchMode
-import me.bmax.apatch.ui.page.patch.PatchesViewModel
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
@@ -31,8 +24,12 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 
 @Composable
-fun UninstallDialog(show: Boolean, onDismiss: () -> Unit) {
+fun UninstallDialog(
+    show: Boolean,
+    onDismiss: () -> Unit,
+) {
     val navigator = LocalNavigator.current
+    val options = UninstallType.entries.filter { it != UninstallType.NONE }
     val runAction = { type: UninstallType ->
         onDismiss()
 
@@ -73,7 +70,7 @@ fun UninstallDialog(show: Boolean, onDismiss: () -> Unit) {
             Column(modifier = Modifier.padding(horizontal = 16.dp)) {
                 Card {
                     Column {
-                        UninstallType.entries.filter { it != UninstallType.NONE }.forEach { type ->
+                        options.forEach { type ->
                             ArrowPreference(
                                 title = stringResource(type.titleRes),
                                 summary = stringResource(type.summaryRes),
