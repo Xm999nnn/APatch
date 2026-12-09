@@ -368,6 +368,10 @@ private fun KStatusCard(
         else -> stringResource(R.string.home_install_unknown_summary)
     }
 
+    val rebootDialog = rememberConfirmDialog(onConfirm = { reboot() })
+    val rebootTitle = stringResource(R.string.reboot)
+    val rebootContent = stringResource(R.string.home_kp_reboot_confirm)
+
     val mainAction = {
         when {
             kpState == APApplication.State.UNKNOWN_STATE -> navigator.navigateToModeSelect()
@@ -378,7 +382,9 @@ private fun KStatusCard(
                     navigator.navigateToModeSelect()
                 }
             }
-            kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> reboot()
+            kpState == APApplication.State.KERNELPATCH_NEED_REBOOT -> {
+                rebootDialog.showConfirm(title = rebootTitle, content = rebootContent)
+            }
             kpState == APApplication.State.KERNELPATCH_UNINSTALLING -> {}
             else -> {
                 if (apState == APApplication.State.ANDROIDPATCH_INSTALLED ||
